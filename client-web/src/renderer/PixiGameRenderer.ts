@@ -8,6 +8,7 @@ import type { ClientCamera } from '@/core/ClientCamera';
 import type { GameRenderer } from '@/core/GameRenderer';
 import { InteriorFadeController, isInsideInterior } from '@/renderer/InteriorFadeController';
 import { PixiTileGrid } from '@/renderer/PixiTileGrid';
+import { CameraLayer } from './CameraLayer';
 import { PixiScene } from '@/renderer/PixiScene';
 import { RenderPipeline } from '@/renderer/RenderPipeline';
 import { PixiViewport, RENDER_RESOLUTION } from '@/renderer/PixiViewport';
@@ -53,6 +54,7 @@ export class PixiGameRenderer implements GameRenderer {
   private readonly pipeline: RenderPipeline;
   private readonly lighting = new LightingEnvironment();
   private readonly timelinePlayer: TimelinePlayer;
+  private readonly cameraLayer = new CameraLayer();
   private readonly screenEffects = new Container();
   private readonly worldLoadGate = new WorldLoadGate();
   private readonly loadingCover = document.createElement('div');
@@ -100,7 +102,7 @@ export class PixiGameRenderer implements GameRenderer {
       this.app, options.host, options.uiHost, this.camera, this.debugState, () => this.drawCameraScene(),
     );
     this.pipeline = new RenderPipeline(
-      this.app, this.debugState, this.scene, this.viewport, this.entityLayer, this.tilemapLayer,
+      this.app, this.debugState, this.scene, this.entityLayer, this.tilemapLayer,
       new InteriorFadeController(this.tilemapLayer, this.entityLayer),
       this.lighting,
       this.tileGrid, () => this.updateLoadingCover(),
@@ -114,7 +116,6 @@ export class PixiGameRenderer implements GameRenderer {
       antialias: false,
       autoDensity: true,
       backgroundAlpha: 0,
-      resizeTo: this.host,
       resolution: RENDER_RESOLUTION,
       culler: {
         updateTransform: false,
@@ -122,8 +123,8 @@ export class PixiGameRenderer implements GameRenderer {
     });
     this.app.ticker.stop();
     this.host.appendChild(this.app.canvas);
-    this.app.stage.addChild(this.scene.container);
-    this.app.stage.addChild(this.screenEffects);
+    this.cameraLayer.content.addChild(this.scene.container, this.screenEffects);
+    this.app.stage.addChild(this.cameraLayer);
     this.loadingCover.className = 'world-loading-cover';
     this.loadingCover.setAttribute('aria-hidden', 'true');
     this.host.appendChild(this.loadingCover);
@@ -238,7 +239,9 @@ export class PixiGameRenderer implements GameRenderer {
 
   drawCameraScene(): void {
     this.scene.updateCamera(this.entityLayer);
-    this.viewport.updateCameraClip();
+    if (this.app.renderer) {
+      this.cameraLayer.updateClip(this.camera.getViewportRect(), this.app.renderer.screen);
+    }
   }
 
   upsertClientEntity(snapshot: ClientEntitySnapshot): void {

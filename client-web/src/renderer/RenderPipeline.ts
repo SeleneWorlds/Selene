@@ -5,7 +5,6 @@ import type { DebugState, RendererDebugOptions } from '@/core/DebugState';
 import type { PixiEntityLayer } from '@/renderer/entities/PixiEntityLayer';
 import { isInsideInterior, type InteriorFadeController } from '@/renderer/InteriorFadeController';
 import type { PixiScene } from '@/renderer/PixiScene';
-import type { PixiViewport } from '@/renderer/PixiViewport';
 import type { PixiTilemapLayer } from '@/renderer/tiles/PixiTilemapLayer';
 import type { LightingEnvironment } from '@/renderer/LightingEnvironment';
 
@@ -21,7 +20,6 @@ export class RenderPipeline {
     private readonly app: Application,
     private readonly debugState: DebugState,
     private readonly scene: PixiScene,
-    private readonly viewport: PixiViewport,
     private readonly entityLayer: PixiEntityLayer,
     private readonly tilemapLayer: PixiTilemapLayer,
     private readonly interiorFade: InteriorFadeController,
@@ -68,7 +66,6 @@ export class RenderPipeline {
     this.tilemapLayer.setOcclusionEnabled(occlusionEnabled);
     if (occlusionEnabled) this.tilemapLayer.updateOcclusion(deltaMs, focus.coordinate, focus.bounds);
 
-    this.viewport.updateCameraClip();
     const updatesEndedAt = chunkTimingEnabled ? performance.now() : 0;
     if (options.pixiRender && options.culling) {
       this.tilemapLayer.updateCulling(this.scene.getViewBounds(
@@ -90,7 +87,7 @@ export class RenderPipeline {
         lightingMs: lightingEndedAt - sceneEndedAt,
         interiorFadeMs: interiorEndedAt - lightingEndedAt,
         animationMs: animationsEndedAt - interiorEndedAt,
-        occlusionAndClipMs: updatesEndedAt - animationsEndedAt, cullingAndGridMs: cullingEndedAt - updatesEndedAt,
+        occlusionMs: updatesEndedAt - animationsEndedAt, cullingAndGridMs: cullingEndedAt - updatesEndedAt,
         renderCpuMs: performance.now() - cullingEndedAt,
       });
     }

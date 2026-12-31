@@ -12,8 +12,6 @@ export class PixiViewport {
   private renderScale = 1;
   private renderOffsetX = 0;
   private renderOffsetY = 0;
-  private renderWidth = 1;
-  private renderHeight = 1;
   private initialized = false;
 
   constructor(
@@ -76,18 +74,6 @@ export class PixiViewport {
     };
   }
 
-  updateCameraClip(): void {
-    if (!this.initialized) {
-      return;
-    }
-    const viewport = this.camera.getViewportRect();
-    const clipTop = viewport.y / this.renderHeight * 100;
-    const clipRight = (this.renderWidth - viewport.x - viewport.width) / this.renderWidth * 100;
-    const clipBottom = (this.renderHeight - viewport.y - viewport.height) / this.renderHeight * 100;
-    const clipLeft = viewport.x / this.renderWidth * 100;
-    this.app.canvas.style.clipPath = `inset(${clipTop}% ${clipRight}% ${clipBottom}% ${clipLeft}%)`;
-  }
-
   private resize(): void {
     if (!this.initialized) {
       return;
@@ -107,8 +93,6 @@ export class PixiViewport {
     const screenWidth = width * screenScale;
     const screenHeight = height * screenScale;
 
-    this.renderWidth = width;
-    this.renderHeight = height;
     this.renderOffsetX = (hostWidth - screenWidth) / 2;
     this.renderOffsetY = (hostHeight - screenHeight) / 2;
     this.renderScale = screenWidth / width;

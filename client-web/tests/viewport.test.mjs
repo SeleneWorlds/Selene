@@ -94,3 +94,35 @@ test('render-to-screen conversion also handles enlarged viewports', () => {
   const { viewport } = setup(1600, 1200, 1024, 768, true);
   assert.deepEqual(viewport.logicalToScreen({ x: 512, y: 384 }), { x: 800, y: 600 });
 });
+
+test('4K display keeps the cropped camera center aligned with the HUD and pointer', () => {
+  const { viewport, canvas, ui } = setup(3840, 2160, 1024, 768, true);
+  assert.equal(canvas.left, '480px');
+  assert.equal(canvas.top, '0px');
+  assert.equal(ui.left, canvas.left);
+  assert.equal(ui.top, canvas.top);
+  const center = { x: 839 / 2, y: 419 / 2 };
+  const screen = { x: 480 + center.x * 2.8125, y: center.y * 2.8125 };
+  assert.deepEqual(viewport.logicalToScreen(center), screen);
+  assert.deepEqual(viewport.screenToLogical(screen.x, screen.y), center);
+});
+
+test('camera mask follows logical viewport changes and clears for full-screen rendering', async () => {
+  const source = readFileSync(new URL('../src/renderer/CameraLayer.ts', import.meta.url), 'utf8');
+  const js = ts.transpileModule(source, { compilerOptions: {
+    module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022,
+  } }).outputText.replace("'pixi.js'", JSON.stringify(import.meta.resolve('pixi.js')));
+  const { CameraLayer } = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+  const layer = new CameraLayer();
+  const screen = { width: 1024, height: 768 };
+  const crop = { x: 0, y: 0, width: 839, height: 419 };
+  for (const rect of [crop, { ...crop, x: 30, y: 50 }, { x: 0, y: 0, ...screen }, crop]) {
+    layer.updateClip(rect, screen);
+    if (rect.width === screen.width) {
+      assert.ok(!layer.content.mask);
+    } else {
+      const { x, y, width, height } = layer.content.mask.getLocalBounds();
+      assert.deepEqual({ x, y, width, height }, rect);
+    }
+  }
+});
